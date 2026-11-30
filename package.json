@@ -4,7 +4,7 @@
   "description": "Claude-as-tech-lead orchestrator: an MCP server that dispatches precise work orders to Codex, GLM and Kimi workers in isolated git worktrees, then serves the facts Claude needs to verify the result.",
   "type": "module",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "orch": "dist/cli.js",
     "orch-mcp": "dist/mcp.js",

@@ -271,3 +271,7 @@ pnpm test
 
 v0.1 — a working personal tool. Not yet built: MCP Tasks for `dispatch_job`, a local dashboard, and an OS-level sandbox
 wrapper for OpenCode. `auto_failover` and macOS notifications exist behind config flags, off by default.
+
+## License
+
+[MIT](LICENSE)
