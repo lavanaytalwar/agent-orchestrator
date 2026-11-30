@@ -1,0 +1,118 @@
+# Orchestrator built-in defaults (architecture §16.1). Copy any part of this into
+# ~/.orchestrator/config.yaml to override it; every key is optional. Kept in sync with
+# DEFAULT_CONFIG_INPUT in src/core/config.ts by a unit test.
+version: 1
+home: ~/.orchestrator
+
+workers:
+  codex:
+    harness: codex
+    enabled: true
+    binary: auto            # CODEX_BIN → PATH → ~/.npm-global/bin/codex → /opt/homebrew/bin/codex → ChatGPT.app bundle (fallback)
+    model: gpt-6.2-sol      # verified on the Plus account (2026-11-25)
+    effort: high            # low | medium | high | xhigh | max (used when the job has no tier)
+    effort_by_tier: { S: medium, M: medium, L: high }   # S uses the M level; only L reasons deepest
+    ignore_user_config: true
+    max_concurrent: 2
+    capabilities: { vision: true, structured_output: true }
+    data_policy: plan_settings   # set to no_training only if training is off in your ChatGPT data controls
+    location: cloud
+    family: openai
+  glm:
+    harness: opencode
+    enabled: true
+    binary: auto            # OPENCODE_BIN → PATH → ~/.opencode/bin/opencode
+    model: ollama-cloud/glm-5.3
+    pool: ollama_cloud
+    variant: max            # low | high | max (used when the job has no tier)
+    effort_by_tier: { S: high, M: high, L: max }
+    max_concurrent: 2
+    capabilities: { vision: false, context_tokens: 1000000 }
+    data_policy: no_training     # Ollama Cloud: zero data retention, no training
+    location: cloud
+    family: zhipu
+  kimi:
+    harness: opencode
+    enabled: true
+    binary: auto
+    model: ollama-cloud/kimi-k3
+    pool: ollama_cloud
+    variant: high           # low | high | max (used when the job has no tier)
+    effort_by_tier: { S: high, M: high, L: high }
+    max_concurrent: 1
+    capabilities: { vision: true, context_tokens: 1000000 }
+    data_policy: no_training
+    location: cloud
+    family: moonshot
+  luna:                     # GPT-6 Luna at max reasoning: cheap, fast sub-agents on the same ChatGPT plan as codex
+    harness: codex
+    enabled: true
+    binary: auto
+    model: gpt-6-luna
+    effort: max
+    effort_by_tier: { S: max, M: max, L: max }
+    ignore_user_config: true
+    max_concurrent: 3
+    capabilities: { vision: true, structured_output: true }
+    data_policy: plan_settings
+    location: cloud
+    family: openai
+  # Add a profile with config only (FR-CFG-4), e.g.:
+  # glm-flash: { harness: opencode, model: ollama-cloud/glm-5.3-flash, pool: ollama_cloud, variant: high, enabled: true }
+
+pools:
+  ollama_cloud:
+    max_concurrent_requests: 3        # Pro = 3, Max = 10
+    api_key: keychain:orchestrator-ollama   # or env:OLLAMA_API_KEY; optional (balance/usage in list_workers)
+    prices_usd_per_mtok:              # input / cached / output (ollama.com/pricing, 2026-11-25)
+      glm-5.3:       [1.40, 0.26, 4.40]
+      kimi-k3:       [3.00, 0.30, 15.00]
+      glm-5.3-flash: [0.15, 0.03, 0.50]
+
+budgets:
+  ollama_cloud: { monthly_usd: 60, warn_at: 0.8, block_at: 1.0, min_balance_usd: 2 }
+
+limits:
+  per_repo: 3
+  round_timeout_min: 45
+  stall_min: 15
+  check_timeout_min: 10
+  setup_timeout_min: 10
+  wait_default_s: 1800
+  wait_max_s: 3300
+  kill_grace_s: 15
+
+routing:
+  default_worker: glm        # tiers S and M (requirements Q-3)
+  auto_failover: false       # Claude decides; true re-dispatches to the first suggested worker after a rate limit
+  stats_min_samples: 5
+  stats_override_gap: 0.15
+  tiers: { S: glm, M: glm, L: codex }
+  priors:                    # category → [1st, 2nd] (§7.3)
+    bugfix: [codex, kimi]
+    refactor: [codex, kimi]
+    migration: [codex, kimi]
+    infra: [codex, glm]
+    feature: [glm, codex]
+    frontend: [glm, kimi]
+    tests: [glm, codex]
+    docs: [glm]
+    research: [kimi, glm]
+    data: [kimi, glm]
+    review: [codex, kimi]
+  ladder:                    # escalation after 2 failed rounds (§7.4)
+    glm: [kimi, codex]
+    kimi: [codex]
+    codex: [kimi]
+    luna: [codex, kimi]
+
+qa:
+  max_revision_rounds: 2
+  fix_budget: { lines: 40, files: 3 }
+  baseline_on_failure: true
+
+gc: { finalized_older_than_days: 14 }
+
+notifications: false         # macOS notification when a job finishes
+keep_awake: true             # macOS: caffeinate while a worker runs, so idle sleep cannot freeze (and stall-kill) it
+error_patterns: {}           # override detection regexes per class, e.g. { rate_limited: "quota exceeded" }

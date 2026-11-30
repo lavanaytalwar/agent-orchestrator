@@ -1,0 +1,47 @@
+{
+  "name": "orchestrator",
+  "version": "0.1.0",
+  "description": "Claude-as-tech-lead orchestrator: an MCP server that dispatches precise work orders to Codex, GLM and Kimi workers in isolated git worktrees, then serves the facts Claude needs to verify the result.",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "bin": {
+    "orch": "dist/cli.js",
+    "orch-mcp": "dist/mcp.js",
+    "orch-runner": "dist/runner.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "tsup && vitest run",
+    "test:unit": "vitest run test/unit",
+    "test:contract": "vitest run test/contract",
+    "test:integration": "tsup && vitest run test/integration",
+    "coverage": "tsup && vitest run --coverage",
+    "orch": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "commander": "14.0.3",
+    "picomatch": "4.0.7",
+    "pino": "9.14.0",
+    "yaml": "2.9.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/picomatch": "4.0.3",
+    "@vitest/coverage-v8": "3.2.7",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
